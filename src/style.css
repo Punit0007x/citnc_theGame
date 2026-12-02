@@ -282,6 +282,27 @@ input[type="range"] {
   background: rgba(14, 165, 233, 0.25);
 }
 
+.mini-btn.active {
+  border-color: var(--accent);
+  background: rgba(14, 165, 233, 0.32);
+}
+
+.size-pills {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.code-save-btn {
+  border-color: rgba(52, 211, 153, 0.5) !important;
+  background: rgba(16, 185, 129, 0.22) !important;
+}
+
+.code-save-btn:hover {
+  background: rgba(16, 185, 129, 0.36) !important;
+}
+
 .save-status {
   margin-top: 7px;
   font-size: 11px;

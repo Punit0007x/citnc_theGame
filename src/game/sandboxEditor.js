@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { getDefaultCampusEntities } from '../building/campus.js';
+import savedCodeState from '../data/savedCampusState.json';
 import {
   createCampusGate,
   createCanteenBuilding,
@@ -652,6 +653,7 @@ export function createSandboxEditor({
         selectedEntity,
         entityCount: entities.length + (mainBuildingRoot.visible ? 1 : 0),
         slope: terrainSystem.getSlope(),
+        groundSize: terrainSystem.getSize(),
         brushRadius,
         brushStrength,
       });
@@ -763,13 +765,63 @@ export function createSandboxEditor({
     }
   });
 
-  // Restore autosave or load default CITNC campus
+  let latestCodeState =
+    savedCodeState && Array.isArray(savedCodeState.entities) ? savedCodeState : null;
+
+  async function saveToCode() {
+    const payload = serializeState();
+    autoSave();
+    try {
+      const res = await fetch('/__api/save-campus-to-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.ok) {
+          latestCodeState = payload;
+          return { ok: true, mode: 'file', file: json.file };
+        }
+      }
+    } catch {
+      // fall through to download fallback
+    }
+    // Fallback if running in static build/preview without dev server middleware
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'savedCampusState.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    return { ok: false, mode: 'download' };
+  }
+
+  function loadFromCode() {
+    try {
+      localStorage.removeItem(AUTOSAVE_KEY);
+    } catch {
+      // ignore
+    }
+    if (latestCodeState && Array.isArray(latestCodeState.entities)) {
+      applyState(latestCodeState);
+      return 'code';
+    }
+    loadDefaultLayout(false);
+    return 'default';
+  }
+
+  // Boot Priority: 1) Local autosave edits first, 2) Committed code state, 3) Default CITNC layout
   let restored = false;
   try {
     const raw = localStorage.getItem(AUTOSAVE_KEY);
     if (raw) restored = applyState(JSON.parse(raw));
   } catch {
     restored = false;
+  }
+  if (!restored && latestCodeState) {
+    restored = applyState(latestCodeState);
   }
   if (!restored) {
     loadDefaultLayout(false);
@@ -800,6 +852,8 @@ export function createSandboxEditor({
     autoSave,
     saveToSlot,
     loadFromSlot,
+    saveToCode,
+    loadFromCode,
     exportJSON,
     importJSONFile,
     exportGLB,

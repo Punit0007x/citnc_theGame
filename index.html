@@ -62,6 +62,17 @@
             </div>
             <input id="slope-z-slider" type="range" min="-25" max="25" step="1" value="0" />
           </div>
+          <div class="slider-group compact">
+            <div class="slider-header">
+              <label for="ground-size-select">Ground Size</label>
+              <span id="ground-size-value">200 × 200m</span>
+            </div>
+            <div class="size-pills">
+              <button class="mini-btn active" data-ground-size="200">200m</button>
+              <button class="mini-btn" data-ground-size="400">400m</button>
+              <button class="mini-btn" data-ground-size="600">600m</button>
+            </div>
+          </div>
           <div class="preset-grid" style="margin-top: 8px;">
             <button id="btn-flatten-ground" class="preset-btn">📏 Flatten 0°</button>
             <button id="btn-toggle-grid" class="preset-btn">▦ Grid: On</button>
@@ -128,6 +139,8 @@
             </div>
           </div>
           <div class="preset-grid" style="margin-top: 8px;">
+            <button id="btn-save-to-code" class="preset-btn code-save-btn" title="Write current state into src/data/savedCampusState.json so others get it on git pull">💾 Save to Code</button>
+            <button id="btn-load-from-code" class="preset-btn" title="Discard local edits and load src/data/savedCampusState.json">📥 Load Code</button>
             <button id="btn-export-json" class="preset-btn">⬇️ Save JSON</button>
             <button id="btn-import-json" class="preset-btn">⬆️ Load JSON</button>
             <button id="btn-export-glb" class="preset-btn" style="grid-column: span 2;">📦 Export .GLB (Unreal Engine 5)</button>

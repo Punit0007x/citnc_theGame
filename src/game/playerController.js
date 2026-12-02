@@ -117,7 +117,7 @@ export function createPlayerCharacter() {
     return baseTerrain + 0.08;
   }
 
-  function update(dt, camera, gates, activeMode, getTerrainHeightAt, mainBuildingRoot) {
+  function update(dt, camera, gates, activeMode, getTerrainHeightAt, mainBuildingRoot, terrainSize = 200) {
     const moveZ = (keys.w ? 1 : 0) - (keys.s ? 1 : 0);
     const moveX = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
 
@@ -138,8 +138,9 @@ export function createPlayerCharacter() {
       const speed = keys.shift ? 13.5 : 7.5;
       root.position.addScaledVector(moveDir, speed * dt);
 
-      root.position.x = THREE.MathUtils.clamp(root.position.x, -95, 95);
-      root.position.z = THREE.MathUtils.clamp(root.position.z, -95, 95);
+      const bound = terrainSize / 2 - 5;
+      root.position.x = THREE.MathUtils.clamp(root.position.x, -bound, bound);
+      root.position.z = THREE.MathUtils.clamp(root.position.z, -bound, bound);
 
       const targetAngle = Math.atan2(-moveDir.x, -moveDir.z);
       let diff = targetAngle - root.rotation.y;

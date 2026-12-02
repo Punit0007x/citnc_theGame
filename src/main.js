@@ -216,12 +216,34 @@ function setStatus(msg) {
   saveStatusEl.textContent = msg;
 }
 
+function syncGroundSizeUI() {
+  const size = terrainSystem.getSize();
+  document.getElementById('ground-size-value').textContent = `${size} × ${size}m`;
+  document.querySelectorAll('[data-ground-size]').forEach((btn) => {
+    btn.classList.toggle('active', Number(btn.dataset.groundSize) === size);
+  });
+
+  // Expand camera, shadows, and fog proportionally to ground size
+  const half = size / 2;
+  camera.far = Math.max(450, size * 2.2);
+  camera.updateProjectionMatrix();
+  controls.maxDistance = Math.max(210, size * 1.15);
+  sunLight.shadow.camera.left = -half;
+  sunLight.shadow.camera.right = half;
+  sunLight.shadow.camera.top = half;
+  sunLight.shadow.camera.bottom = -half;
+  sunLight.shadow.camera.far = Math.max(230, size * 1.2);
+  sunLight.shadow.camera.updateProjectionMatrix();
+  scene.fog.density = size >= 400 ? 0.0012 : 0.0025;
+}
+
 function syncSlopeSliders() {
   const { slopeX, slopeZ } = terrainSystem.getSlope();
   slopeXSlider.value = String(slopeX);
   slopeZSlider.value = String(slopeZ);
   slopeXVal.textContent = `${slopeX}%`;
   slopeZVal.textContent = `${slopeZ}%`;
+  syncGroundSizeUI();
 }
 
 // SimCity Sandbox Engine
@@ -356,6 +378,17 @@ document.getElementById('btn-flatten-ground').addEventListener('click', () => {
   setStatus('Ground flattened to 0°');
 });
 
+document.querySelectorAll('[data-ground-size]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const newSize = Number(btn.dataset.groundSize);
+    terrainSystem.setSize(newSize);
+    sandbox.snapAllEntitiesToTerrain();
+    syncGroundSizeUI();
+    sandbox.autoSave();
+    setStatus(`Ground resized to ${newSize} × ${newSize}m (saved locally)`);
+  });
+});
+
 document.getElementById('btn-toggle-grid').addEventListener('click', () => {
   const curr = document.getElementById('btn-toggle-grid').textContent.includes('On');
   sandbox.setGridVisible(!curr);
@@ -480,6 +513,26 @@ document.querySelectorAll('[data-load-slot]').forEach((btn) => {
     const ok = sandbox.loadFromSlot(slot);
     setStatus(ok ? `Loaded Slot ${slot}` : `Slot ${slot} is empty`);
   });
+});
+
+document.getElementById('btn-save-to-code').addEventListener('click', async () => {
+  setStatus('Saving state into code...');
+  const res = await sandbox.saveToCode();
+  if (res.ok) {
+    setStatus('Saved to src/data/savedCampusState.json — ready to git push!');
+  } else {
+    setStatus('Downloaded savedCampusState.json (run npm run dev to write directly)');
+  }
+});
+
+document.getElementById('btn-load-from-code').addEventListener('click', () => {
+  const src = sandbox.loadFromCode();
+  syncSlopeSliders();
+  setStatus(
+    src === 'code'
+      ? 'Loaded committed state from src/data/savedCampusState.json'
+      : 'Reset to default CITNC layout (no saved code state yet)'
+  );
 });
 
 document.getElementById('btn-export-json').addEventListener('click', () => {
@@ -647,7 +700,8 @@ function animate() {
     gates,
     state.mode,
     terrainSystem.getHeightAt,
-    buildingRoot
+    buildingRoot,
+    terrainSystem.getSize()
   );
   currentNearbyGate = nearbyGate;
   if (nearbyGate) {
