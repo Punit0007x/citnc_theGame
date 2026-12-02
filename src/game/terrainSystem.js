@@ -146,6 +146,15 @@ export function createTerrainSystem(scene) {
     return h0 * (1 - tz) + h1 * tz;
   }
 
+  function getNormalAt(x, z) {
+    const eps = Math.max(1.0, cellSize * 0.5);
+    const hL = getHeightAt(x - eps, z);
+    const hR = getHeightAt(x + eps, z);
+    const hD = getHeightAt(x, z - eps);
+    const hU = getHeightAt(x, z + eps);
+    return new THREE.Vector3(hL - hR, eps * 2, hD - hU).normalize();
+  }
+
   function applyBrush(mode, wx, wz, radius = 10, strength = 0.45, targetTotalHeight = 0) {
     const minIx = Math.max(0, Math.floor((wx - radius + terrainSize / 2) / cellSize));
     const maxIx = Math.min(TERRAIN_SEGMENTS, Math.ceil((wx + radius + terrainSize / 2) / cellSize));
@@ -273,6 +282,7 @@ export function createTerrainSystem(scene) {
     terrainMesh,
     terrainMat,
     getHeightAt,
+    getNormalAt,
     applyBrush,
     setSize,
     getSize: () => terrainSize,

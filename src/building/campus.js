@@ -91,6 +91,10 @@ export function getDefaultCampusEntities() {
   add('road', -12, 51, 0, 1, { length: 34, width: 8.5 });
   add('road', 26, 51, 0, 1, { length: 34, width: 8.5 });
 
+  // Stone Footpaths connecting Canteen, Main Plaza & Hostel
+  add('footpath', -20, 22, Math.PI / 2, 1, { length: 14, width: 2.6 });
+  add('footpath', 59, -6, Math.PI / 2, 1, { length: 12, width: 2.6 });
+
   // Campus Buildings (4F Hostel, Sloped Canteen, Workshop Shed, Grass Sports Field)
   add('hostel', 68, -6, -Math.PI / 2, 1);
   add('canteen', -34, 14, Math.PI / 2, 1);

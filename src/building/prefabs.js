@@ -22,6 +22,14 @@ export function createHostelBuilding(materials) {
   base.receiveShadow = true;
   g.add(base);
 
+  // Slope foundation skirt so downhill side never floats on sloped terrain
+  const foundation = new THREE.Mesh(
+    new THREE.BoxGeometry(w + 0.7, 4.0, d + 0.7),
+    materials.darkConcrete
+  );
+  foundation.position.y = -2.0;
+  g.add(foundation);
+
   for (let f = 0; f < floors; f++) {
     const y0 = 0.5 + f * floorH;
 
@@ -119,6 +127,13 @@ export function createCanteenBuilding(materials) {
   floor.position.set(0, 0.175, 0.6);
   floor.receiveShadow = true;
   g.add(floor);
+
+  const foundation = new THREE.Mesh(
+    new THREE.BoxGeometry(w + 1.3, 4.0, d + 2.3),
+    materials.darkConcrete
+  );
+  foundation.position.set(0, -2.0, 0.6);
+  g.add(foundation);
 
   const backWall = new THREE.Mesh(
     new THREE.BoxGeometry(w, wallH, 0.3),
@@ -247,6 +262,13 @@ export function createShedBuilding(materials) {
   pad.receiveShadow = true;
   g.add(pad);
 
+  const foundation = new THREE.Mesh(
+    new THREE.BoxGeometry(w + 0.7, 3.6, d + 0.7),
+    materials.darkConcrete
+  );
+  foundation.position.y = -1.8;
+  g.add(foundation);
+
   for (const sx of [-w / 2 + 0.2, 0, w / 2 - 0.2]) {
     for (const sz of [-d / 2 + 0.2, d / 2 - 0.2]) {
       const col = new THREE.Mesh(
@@ -311,16 +333,19 @@ export function createShedBuilding(materials) {
 export function createGrassField(materials) {
   const g = new THREE.Group();
   g.name = 'Grass_Sports_Field';
+  const tilt = new THREE.Group();
+  g.add(tilt);
+
   const w = 26;
   const d = 18;
 
   const turf = new THREE.Mesh(
-    new THREE.BoxGeometry(w, 0.12, d),
+    new THREE.BoxGeometry(w, 0.34, d),
     materials.sportsTurf
   );
-  turf.position.y = 0.06;
+  turf.position.y = -0.05;
   turf.receiveShadow = true;
-  g.add(turf);
+  tilt.add(turf);
 
   const lineMat = materials.whiteboard;
   const lines = [
@@ -333,20 +358,21 @@ export function createGrassField(materials) {
   for (const [lx, lz, lw, ld] of lines) {
     const line = new THREE.Mesh(new THREE.BoxGeometry(lw, 0.02, ld), lineMat);
     line.position.set(lx, 0.13, lz);
-    g.add(line);
+    tilt.add(line);
   }
 
   for (const gx of [-w / 2 + 0.8, w / 2 - 0.8]) {
     const cross = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 4.2), lineMat);
     cross.position.set(gx, 2.2, 0);
-    g.add(cross);
+    tilt.add(cross);
     for (const gz of [-2.05, 2.05]) {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.2, 0.12), lineMat);
       post.position.set(gx, 1.1, gz);
-      g.add(post);
+      tilt.add(post);
     }
   }
 
+  g.userData.tiltContainer = tilt;
   g.userData.builderType = 'grass';
   g.userData.info = {
     floorLabel: 'SPORTS & GROUNDS',
@@ -363,35 +389,165 @@ export function createRoadSegment(materials, length = 16, width = 8.5) {
   const g = new THREE.Group();
   g.name = 'Road_Segment';
 
+  const tilt = new THREE.Group();
+  g.add(tilt);
+
   const road = new THREE.Mesh(
-    new THREE.BoxGeometry(width, 0.08, length),
+    new THREE.BoxGeometry(width, 0.36, length),
     materials.asphalt
   );
-  road.position.y = 0.04;
+  road.position.y = -0.06;
   road.receiveShadow = true;
-  g.add(road);
+  tilt.add(road);
 
   for (const cx of [-width / 2 - 0.15, width / 2 + 0.15]) {
     const curb = new THREE.Mesh(
-      new THREE.BoxGeometry(0.3, 0.16, length),
+      new THREE.BoxGeometry(0.3, 0.4, length),
       materials.limestone
     );
-    curb.position.set(cx, 0.08, 0);
-    g.add(curb);
+    curb.position.set(cx, -0.02, 0);
+    tilt.add(curb);
   }
 
   const dashCount = Math.max(2, Math.floor(length / 3.5));
   for (let i = 0; i < dashCount; i++) {
     const dash = new THREE.Mesh(
-      new THREE.BoxGeometry(0.18, 0.02, 1.4),
+      new THREE.BoxGeometry(0.18, 0.03, 1.4),
       materials.whiteboard
     );
-    dash.position.set(0, 0.09, -length / 2 + (length * (i + 0.5)) / dashCount);
-    g.add(dash);
+    dash.position.set(0, 0.13, -length / 2 + (length * (i + 0.5)) / dashCount);
+    tilt.add(dash);
   }
 
+  g.userData.tiltContainer = tilt;
   g.userData.builderType = 'road';
   return g;
+}
+
+export function createMudRoad(materials, length = 16, width = 6.2) {
+  const g = new THREE.Group();
+  g.name = 'Mud_Road';
+
+  const tilt = new THREE.Group();
+  g.add(tilt);
+
+  const track = new THREE.Mesh(
+    new THREE.BoxGeometry(width, 0.34, length),
+    materials.mudRoad
+  );
+  track.position.y = -0.07;
+  track.receiveShadow = true;
+  tilt.add(track);
+
+  // Subtle earthy shoulder berms
+  for (const cx of [-width / 2 - 0.2, width / 2 + 0.2]) {
+    const shoulder = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.28, length),
+      materials.waterBank
+    );
+    shoulder.position.set(cx, -0.08, 0);
+    shoulder.receiveShadow = true;
+    tilt.add(shoulder);
+  }
+
+  g.userData.tiltContainer = tilt;
+  g.userData.builderType = 'mud_road';
+  return g;
+}
+
+export function createFootpath(materials, length = 14, width = 2.6) {
+  const g = new THREE.Group();
+  g.name = 'Footpath';
+
+  const tilt = new THREE.Group();
+  g.add(tilt);
+
+  const walk = new THREE.Mesh(
+    new THREE.BoxGeometry(width, 0.32, length),
+    materials.footpath
+  );
+  walk.position.y = -0.05;
+  walk.receiveShadow = true;
+  tilt.add(walk);
+
+  for (const cx of [-width / 2 - 0.1, width / 2 + 0.1]) {
+    const edge = new THREE.Mesh(
+      new THREE.BoxGeometry(0.2, 0.36, length),
+      materials.limestone
+    );
+    edge.position.set(cx, -0.03, 0);
+    tilt.add(edge);
+  }
+
+  g.userData.tiltContainer = tilt;
+  g.userData.builderType = 'footpath';
+  return g;
+}
+
+export function createWaterBody(materials, width = 22, depth = 14) {
+  const g = new THREE.Group();
+  g.name = 'Water_Body';
+  populateWaterBody(g, materials, width, depth);
+  g.userData.builderType = 'water';
+  g.userData.info = {
+    floorLabel: 'LANDSCAPE · WATER BODY',
+    name: 'Campus Pond / Water Body',
+    description:
+      'Custom-sized reflective water body with natural shoreline bank. Adjust Width and Depth in the Sandbox Inspector.',
+    capacity: 'Landscape Feature',
+    area: `${Math.round(width * depth)} m²`,
+  };
+  return g;
+}
+
+export function populateWaterBody(g, materials, width = 22, depth = 14) {
+  while (g.children.length > 0) {
+    g.remove(g.children[0]);
+  }
+  const w = Math.max(4, Math.min(120, Number(width) || 22));
+  const d = Math.max(4, Math.min(120, Number(depth) || 14));
+
+  // Dark lakebed base
+  const bed = new THREE.Mesh(
+    new THREE.BoxGeometry(w + 1.6, 0.4, d + 1.6),
+    materials.waterBank
+  );
+  bed.position.y = -0.18;
+  bed.receiveShadow = true;
+  g.add(bed);
+
+  // Shoreline rim borders
+  const rimThick = 0.7;
+  const rims = [
+    [0, -(d / 2 + rimThick / 2), w + rimThick * 2, rimThick],
+    [0, d / 2 + rimThick / 2, w + rimThick * 2, rimThick],
+    [-(w / 2 + rimThick / 2), 0, rimThick, d],
+    [w / 2 + rimThick / 2, 0, rimThick, d],
+  ];
+  for (const [rx, rz, rw, rd] of rims) {
+    const rim = new THREE.Mesh(
+      new THREE.BoxGeometry(rw, 0.42, rd),
+      materials.waterBank
+    );
+    rim.position.set(rx, 0.06, rz);
+    rim.receiveShadow = true;
+    rim.castShadow = true;
+    g.add(rim);
+  }
+
+  // Translucent water surface
+  const waterGeo = new THREE.PlaneGeometry(w, d, 12, 12);
+  waterGeo.rotateX(-Math.PI / 2);
+  const waterMesh = new THREE.Mesh(waterGeo, materials.waterSurface);
+  waterMesh.position.y = 0.18;
+  waterMesh.receiveShadow = true;
+  g.add(waterMesh);
+
+  g.userData.waterMesh = waterMesh;
+  g.userData.waterSize = { width: w, depth: d };
+  if (g.userData.info) {
+    g.userData.info.area = `${Math.round(w * d)} m²`;
+  }
 }
 
 export function createCampusGate(materials, gateTitle = 'MAIN ENTRY · GATE 1') {
@@ -685,13 +841,18 @@ export function createPottedPlant(materials) {
 
 export function createPlazaPad(materials, width = 24, depth = 14) {
   const g = new THREE.Group();
+  const tilt = new THREE.Group();
+  g.add(tilt);
+
   const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(width, 0.12, depth),
+    new THREE.BoxGeometry(width, 0.34, depth),
     materials.paving
   );
-  mesh.position.y = 0.06;
+  mesh.position.y = -0.05;
   mesh.receiveShadow = true;
-  g.add(mesh);
+  tilt.add(mesh);
+
+  g.userData.tiltContainer = tilt;
   g.userData.builderType = 'plaza';
   g.userData.plazaSize = { width, depth };
   return g;

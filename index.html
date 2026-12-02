@@ -176,6 +176,10 @@
             <label>Rot° <input id="sb-rot" type="number" step="15" /></label>
             <label>Scale <input id="sb-scale" type="number" step="0.1" min="0.25" max="4" /></label>
           </div>
+          <div id="sb-water-fields" class="sb-fields hidden">
+            <label>Water Width (m) <input id="sb-water-w" type="number" step="2" min="4" max="120" value="22" /></label>
+            <label>Water Depth (m) <input id="sb-water-d" type="number" step="2" min="4" max="120" value="14" /></label>
+          </div>
           <div id="sb-selected-actions" class="sb-actions hidden">
             <button id="sb-btn-dup" class="tool-btn">📑 Duplicate</button>
             <button id="sb-btn-del" class="tool-btn danger">🗑️ Delete</button>
@@ -204,6 +208,9 @@
         <div class="builder-tools">
           <button class="tool-btn" data-tool="main_building">+ 🏛️ Main Hall</button>
           <button class="tool-btn" data-tool="road">+ 🛣️ Road</button>
+          <button class="tool-btn" data-tool="mud_road">+ 🟤 Mud Road</button>
+          <button class="tool-btn" data-tool="footpath">+ 🚶 Footpath</button>
+          <button class="tool-btn" data-tool="water">+ 🌊 Water Body</button>
           <button class="tool-btn" data-tool="plaza">+ 🧱 Plaza</button>
           <button class="tool-btn" data-tool="tree">+ 🌳 Tree</button>
           <button class="tool-btn" data-tool="grass">+ ⚽ Grass Field</button>
