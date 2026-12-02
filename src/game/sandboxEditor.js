@@ -9,14 +9,18 @@ import {
   createCar,
   createCollegeBus,
   createCompoundWall,
+  createFootpath,
   createGrassField,
   createHostelBuilding,
   createLamppost,
+  createMudRoad,
   createPlazaPad,
   createRoadSegment,
   createShedBuilding,
   createShrub,
   createTree,
+  createWaterBody,
+  populateWaterBody,
 } from '../building/prefabs.js';
 
 const AUTOSAVE_KEY = 'citnc_sandbox_autosave_v3';
@@ -73,10 +77,22 @@ export function createSandboxEditor({
   let flattenTargetHeight = 0;
   let brushRadius = 12;
   let brushStrength = 0.45;
+  let defaultWaterSize = { width: 22, depth: 14 };
 
+  const UP_AXIS = new THREE.Vector3(0, 1, 0);
   const entities = [];
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
+
+  function snapMeshToTerrain(mesh) {
+    if (!mesh) return;
+    mesh.position.y = terrainSystem.getHeightAt(mesh.position.x, mesh.position.z);
+    if (mesh.userData.tiltContainer) {
+      const worldN = terrainSystem.getNormalAt(mesh.position.x, mesh.position.z);
+      const localN = worldN.clone().applyAxisAngle(UP_AXIS, -mesh.rotation.y);
+      mesh.userData.tiltContainer.quaternion.setFromUnitVectors(UP_AXIS, localN);
+    }
+  }
 
   function applySnapSettings() {
     if (snapEnabled) {
@@ -95,10 +111,7 @@ export function createSandboxEditor({
     isDraggingGizmo = event.value;
     orbitControls.enabled = !event.value;
     if (!event.value && selectedEntity) {
-      if (gizmoMode === 'translate') {
-        const p = selectedEntity.mesh.position;
-        p.y = terrainSystem.getHeightAt(p.x, p.z);
-      }
+      snapMeshToTerrain(selectedEntity.mesh);
       updateSelectionBox();
       autoSave();
       notify();
@@ -106,6 +119,9 @@ export function createSandboxEditor({
   });
 
   transformControls.addEventListener('objectChange', () => {
+    if (selectedEntity && (gizmoMode === 'translate' || gizmoMode === 'rotate')) {
+      snapMeshToTerrain(selectedEntity.mesh);
+    }
     updateSelectionBox();
     notify();
   });
@@ -116,6 +132,16 @@ export function createSandboxEditor({
         return createCampusGate(materials, props.gateTitle || 'CAMPUS GATE');
       case 'road':
         return createRoadSegment(materials, props.length || 16, props.width || 8.5);
+      case 'mud_road':
+        return createMudRoad(materials, props.length || 16, props.width || 6.2);
+      case 'footpath':
+        return createFootpath(materials, props.length || 14, props.width || 2.6);
+      case 'water':
+        return createWaterBody(
+          materials,
+          props.width || defaultWaterSize.width,
+          props.depth || defaultWaterSize.depth
+        );
       case 'plaza':
         return createPlazaPad(materials, props.width || 24, props.depth || 14);
       case 'tree':
@@ -148,6 +174,9 @@ export function createSandboxEditor({
       main_building: 'CITNC Main Hall (3F + B1)',
       gate: props.gateTitle || 'Campus Gate',
       road: 'Asphalt Road Segment',
+      mud_road: 'Mud / Dirt Road',
+      footpath: 'Stone Footpath',
+      water: 'Custom Water Body',
       plaza: 'Paver Plaza Pad',
       tree: 'Campus Tree',
       grass: 'Sports Grass Field',
@@ -165,16 +194,10 @@ export function createSandboxEditor({
 
   function snapAllEntitiesToTerrain() {
     if (mainBuildingRoot.visible) {
-      mainBuildingRoot.position.y = terrainSystem.getHeightAt(
-        mainBuildingRoot.position.x,
-        mainBuildingRoot.position.z
-      );
+      snapMeshToTerrain(mainBuildingRoot);
     }
     for (const ent of entities) {
-      ent.mesh.position.y = terrainSystem.getHeightAt(
-        ent.mesh.position.x,
-        ent.mesh.position.z
-      );
+      snapMeshToTerrain(ent.mesh);
     }
     updateSelectionBox();
   }
@@ -190,6 +213,7 @@ export function createSandboxEditor({
     mesh.rotation.y = spec.rotY || 0;
     const s = spec.scale ?? 1;
     mesh.scale.set(s, s, s);
+    snapMeshToTerrain(mesh);
 
     const id = `${spec.type}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     mesh.userData.sandboxId = id;
@@ -696,8 +720,11 @@ export function createSandboxEditor({
       if (pt) {
         const gx = snapEnabled ? Math.round(pt.x / 2) * 2 : pt.x;
         const gz = snapEnabled ? Math.round(pt.z / 2) * 2 : pt.z;
-        const gy = terrainSystem.getHeightAt(gx, gz);
-        ghostMesh.position.set(gx, gy + (activeTool === 'main_building' ? 7 : 0.03), gz);
+        ghostMesh.position.set(gx, 0, gz);
+        snapMeshToTerrain(ghostMesh);
+        if (activeTool === 'main_building') {
+          ghostMesh.position.y += 7;
+        }
       }
     }
   });
@@ -757,8 +784,12 @@ export function createSandboxEditor({
         return;
       }
 
+      const props =
+        activeTool === 'water'
+          ? { width: defaultWaterSize.width, depth: defaultWaterSize.depth }
+          : {};
       const created = spawnEntity(
-        { type: activeTool, x: gx, y: gy, z: gz, rotY: spawnYaw, scale: 1 },
+        { type: activeTool, x: gx, y: gy, z: gz, rotY: spawnYaw, scale: 1, props },
         true
       );
       if (created) notify();
@@ -866,9 +897,31 @@ export function createSandboxEditor({
       selectedEntity.mesh.rotation.y = THREE.MathUtils.degToRad(rotDeg);
       const s = Math.max(0.25, Math.min(4, scale));
       selectedEntity.mesh.scale.set(s, s, s);
+      snapMeshToTerrain(selectedEntity.mesh);
       updateSelectionBox();
       autoSave();
       notify();
     },
+    setDefaultWaterSize: (width, depth) => {
+      defaultWaterSize = {
+        width: Math.max(4, Math.min(120, Number(width) || 22)),
+        depth: Math.max(4, Math.min(120, Number(depth) || 14)),
+      };
+      if (activeTool === 'water') refreshGhost();
+      notify();
+    },
+    getDefaultWaterSize: () => defaultWaterSize,
+    updateSelectedWaterSize: (width, depth) => {
+      if (!selectedEntity || selectedEntity.type !== 'water') return;
+      const w = Math.max(4, Math.min(120, Number(width) || 22));
+      const d = Math.max(4, Math.min(120, Number(depth) || 14));
+      selectedEntity.props.width = w;
+      selectedEntity.props.depth = d;
+      populateWaterBody(selectedEntity.mesh, materials, w, d);
+      updateSelectionBox();
+      autoSave();
+      notify();
+    },
+    getEntities: () => entities,
   };
 }

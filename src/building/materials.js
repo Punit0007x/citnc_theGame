@@ -7,6 +7,8 @@ export function createMaterials() {
   const tileTexture = createTileTexture('#eceae4', '#d8d5cd');
   const darkTileTexture = createTileTexture('#475569', '#334155');
   const asphaltTexture = createAsphaltTexture();
+  const mudTexture = createMudRoadTexture();
+  const footpathTexture = createFootpathTexture();
   const metalRoofTexture = createCorrugatedTexture('#64748b', '#475569');
   const terracottaTexture = createCorrugatedTexture('#b44b32', '#943a24');
   const bannerTexture = createCitncBannerTexture();
@@ -79,6 +81,31 @@ export function createMaterials() {
       metalness: 0.04,
       transparent: true,
       opacity: 1,
+    }),
+    mudRoad: new THREE.MeshStandardMaterial({
+      map: mudTexture,
+      roughness: 0.96,
+      metalness: 0.01,
+    }),
+    footpath: new THREE.MeshStandardMaterial({
+      map: footpathTexture,
+      roughness: 0.85,
+      metalness: 0.03,
+    }),
+    waterSurface: new THREE.MeshPhysicalMaterial({
+      color: 0x0ea5e9,
+      emissive: 0x0369a1,
+      emissiveIntensity: 0.18,
+      transparent: true,
+      opacity: 0.78,
+      roughness: 0.08,
+      metalness: 0.15,
+      reflectivity: 0.92,
+      side: THREE.DoubleSide,
+    }),
+    waterBank: new THREE.MeshStandardMaterial({
+      color: 0x8b7355,
+      roughness: 0.94,
     }),
     citncBanner: new THREE.MeshStandardMaterial({
       map: bannerTexture,
@@ -348,6 +375,53 @@ function createAsphaltTexture() {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(8, 8);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createMudRoadTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#8b5e3c';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Subtle tire track / packed dirt streaks along length (Y)
+  ctx.fillStyle = '#734b2e';
+  ctx.fillRect(54, 0, 32, 256);
+  ctx.fillRect(170, 0, 32, 256);
+
+  // Pebbles & organic soil speckles
+  for (let i = 0; i < 1100; i++) {
+    ctx.fillStyle = i % 3 === 0 ? '#a1734f' : i % 2 === 0 ? '#654026' : '#966945';
+    ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 4);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createFootpathTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#9ca3af';
+  ctx.fillRect(0, 0, 256, 256);
+  const step = 32;
+  for (let y = 0; y < 256; y += step) {
+    const offset = ((y / step) % 2) * 16;
+    for (let x = -16; x < 256; x += step) {
+      ctx.fillStyle = (x + y) % 64 === 0 ? '#d6d3cd' : '#c7c2b9';
+      ctx.fillRect(x + offset + 2, y + 2, step - 4, step - 4);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 6);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }

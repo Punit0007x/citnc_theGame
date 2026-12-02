@@ -204,6 +204,9 @@ const sbX = document.getElementById('sb-x');
 const sbZ = document.getElementById('sb-z');
 const sbRot = document.getElementById('sb-rot');
 const sbScale = document.getElementById('sb-scale');
+const sbWaterFields = document.getElementById('sb-water-fields');
+const sbWaterW = document.getElementById('sb-water-w');
+const sbWaterD = document.getElementById('sb-water-d');
 const entityCountEl = document.getElementById('entity-count');
 const saveStatusEl = document.getElementById('save-status');
 
@@ -309,15 +312,37 @@ const sandbox = createSandboxEditor({
       sbZ.value = selectedEntity.mesh.position.z.toFixed(1);
       sbRot.value = Math.round(THREE.MathUtils.radToDeg(selectedEntity.mesh.rotation.y));
       sbScale.value = selectedEntity.mesh.scale.x.toFixed(2);
+
+      if (selectedEntity.type === 'water') {
+        const ws = selectedEntity.mesh.userData.waterSize || { width: 22, depth: 14 };
+        sbWaterW.value = String(ws.width);
+        sbWaterD.value = String(ws.depth);
+        sbWaterFields.classList.remove('hidden');
+      } else {
+        sbWaterFields.classList.add('hidden');
+      }
     } else {
       sbName.textContent = activeTool.startsWith('terrain_')
         ? `Terrain Brush: ${activeTool.replace('terrain_', '').toUpperCase()}`
+        : activeTool === 'water'
+        ? 'Place Custom Water Body'
         : 'Click ground or object';
       sbHint.textContent = activeTool.startsWith('terrain_')
         ? 'Click and drag across the green ground to raise, lower, smooth slopes, or flatten terrain!'
+        : activeTool === 'water'
+        ? 'Set custom Width & Depth below, then click the ground (or carve a basin with Lower first!) to place water.'
         : 'Click any building/road to move it, or pick an item below to place anywhere on the ground.';
       sbFields.classList.add('hidden');
       sbActions.classList.add('hidden');
+
+      if (activeTool === 'water') {
+        const dw = sandbox.getDefaultWaterSize();
+        sbWaterW.value = String(dw.width);
+        sbWaterD.value = String(dw.depth);
+        sbWaterFields.classList.remove('hidden');
+      } else {
+        sbWaterFields.classList.add('hidden');
+      }
     }
     setStatus(`Auto-saved (${entityCount} items)`);
   },
@@ -494,6 +519,19 @@ for (const inp of [sbX, sbZ, sbRot, sbScale]) {
       Number(sbRot.value) || 0,
       Number(sbScale.value) || 1
     );
+  });
+}
+
+for (const winp of [sbWaterW, sbWaterD]) {
+  winp.addEventListener('change', () => {
+    const w = Number(sbWaterW.value) || 22;
+    const d = Number(sbWaterD.value) || 14;
+    const sel = sandbox.getSelected();
+    if (sel && sel.type === 'water') {
+      sandbox.updateSelectedWaterSize(w, d);
+    } else {
+      sandbox.setDefaultWaterSize(w, d);
+    }
   });
 }
 document.getElementById('sb-btn-dup').addEventListener('click', () => sandbox.duplicateSelected());
@@ -679,10 +717,20 @@ window.addEventListener('resize', () => {
 // Animation Loop
 const clock = new THREE.Clock();
 const prevPlayerPos = player.root.position.clone();
+let totalElapsed = 0;
 
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
+  totalElapsed += dt;
+
+  // Gentle water surface shimmer on any custom water bodies
+  for (const ent of sandbox.getEntities()) {
+    if (ent.type === 'water' && ent.mesh.userData.waterMesh) {
+      ent.mesh.userData.waterMesh.position.y =
+        0.18 + Math.sin(totalElapsed * 2.2 + ent.mesh.position.x * 0.2) * 0.025;
+    }
+  }
 
   for (const id of floorOrder) {
     const grp = floorGroups[id];
